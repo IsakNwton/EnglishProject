@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+ <!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="utf-8" />
@@ -22,6 +22,7 @@
       --radius-xl: 18px;
       --radius-2xl: 26px;
       --shadow-soft: 0 10px 30px rgba(0,0,0,.35);
+      --dockH: 0px; /* altura del dock móvil */
     }
     /* Tema claro opcional */
     body.light{
@@ -119,8 +120,10 @@
 
     @keyframes shake{ 10%{transform:translateX(-2px)} 30%{transform:translateX(2px)} 50%{transform:translateX(-2px)} 70%{transform:translateX(2px)} 100%{transform:translateX(0)} }
 
+    /* Panel de tokens */
+    #panelTokens{ position:relative }
     .tokens{ display:flex; flex-wrap:wrap; gap:10px }
-    .token{ display:inline-flex; align-items:center; justify-content:center; padding:10px 14px; border-radius: 16px; background: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.08)); border:1px solid var(--stroke); color:var(--text); font-weight:800; letter-spacing:.2px; cursor:grab; transition: transform .14s ease, box-shadow .18s ease, filter .2s ease; box-shadow: 0 6px 20px rgba(0,0,0,.22); position:relative; user-select:none; touch-action: none; }
+    .token{ display:inline-flex; align-items:center; justify-content:center; padding:12px 16px; min-height:44px; border-radius: 18px; background: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.08)); border:1px solid var(--stroke); color:var(--text); font-weight:800; letter-spacing:.2px; cursor:grab; transition: transform .14s ease, box-shadow .18s ease, filter .2s ease; box-shadow: 0 6px 20px rgba(0,0,0,.22); position:relative; user-select:none; touch-action: none; }
     .token:active{ cursor:grabbing }
     .token:hover{ transform: translateY(-1px) scale(1.02) rotateZ(-.2deg); box-shadow: 0 10px 28px rgba(0,0,0,.28), 0 0 40px rgba(96,165,250,.18) }
     .token.floatY{ animation: floatY var(--dur,6s) ease-in-out infinite }
@@ -134,7 +137,7 @@
 
     .footer{ display:flex; align-items:center; justify-content:space-between; padding: 14px 18px; border-top:1px solid var(--stroke) }
     .progress{ height:10px; width:100%; background: rgba(255,255,255,.06); border-radius:999px; overflow:hidden; border:1px solid var(--stroke) }
-    .bar{ height:100%; width:0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width .5s cubic-bezier(.2,.7,0,1); box-shadow: 0 0 30px rgba(34,197,94,.25) inset }
+    .bar, .barDock{ height:100%; width:0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width .5s cubic-bezier(.2,.7,0,1); box-shadow: 0 0 30px rgba(34,197,94,.25) inset }
 
     /* Entradas/Salidas suaves */
     .group.enter{ animation: enter .45s cubic-bezier(.18,.9,.18,1) both }
@@ -190,6 +193,35 @@
     .introGrid{ display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-top:10px }
     .pill{ display:flex; align-items:center; gap:10px; padding:12px; border-radius:16px; border:1px solid var(--stroke); background: linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,255,255,.06)); cursor:pointer; font-weight:800; }
 
+    /* ===== Dock móvil ===== */
+    .mobileDock{ display:none }
+
+    /* ====== RESPONSIVE móvil ====== */
+    @media (max-width: 680px){
+      :root{ --dockH: 74px }
+      .wrap{ padding:12px }
+      .header{ padding:12px 14px }
+      .controls .btn:not(#btnMenu){ display:none } /* en móvil mantenemos solo ☰ */
+      h1{ font-size: 18px }
+      .content{ padding:12px; gap:12px; padding-bottom: calc(12px + var(--dockH) + env(safe-area-inset-bottom)) }
+      .panel{ padding:12px; border-radius:16px }
+      .slots{ gap:8px; min-height:60px }
+      .slot{ min-height:52px; min-width:48px; border-radius:14px }
+      /* tokens en sticky sobre el dock */
+      #panelTokens{ position: sticky; bottom: calc(var(--dockH) + 8px + env(safe-area-inset-bottom)); z-index:10; background: linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.04)); backdrop-filter: blur(10px); }
+      .tokens{ gap:8px }
+      .token{ padding:12px 14px; min-height:44px; border-radius:16px }
+      /* footer oculto, usamos barra en dock */
+      .footer{ display:none }
+      /* dock */
+      .mobileDock{ position: sticky; bottom: 0; display:block; z-index:12; padding-bottom: env(safe-area-inset-bottom); }
+      .dockInner{ margin:8px; background: var(--glass); border:1px solid var(--stroke); border-radius:18px; box-shadow: var(--shadow-soft); backdrop-filter: blur(12px); overflow:hidden }
+      .dockTop{ padding:8px 10px }
+      .dockProgress{ height:8px; background: rgba(255,255,255,.08); border:1px solid var(--stroke); border-radius:999px; overflow:hidden }
+      .dockBtns{ display:flex; gap:8px; padding:8px; }
+      .dockBtns .btn{ flex:1; height:46px; border-radius:14px; font-weight:800 }
+    }
+
     /* Reduced motion */
     @media (prefers-reduced-motion: reduce){ *{ animation: none !important; transition: none !important } }
   </style>
@@ -222,7 +254,7 @@
             <div class="slots group enter" id="slots" aria-live="polite"></div>
           </div>
 
-          <div class="panel">
+          <div class="panel" id="panelTokens">
             <div class="status">
               <div class="score" id="estado">Aciertos: 0 · Intentos: 0</div>
               <div class="tip" id="tip"></div>
@@ -269,11 +301,26 @@
               <span>Tema claro</span>
               <div class="sw" id="swTheme" role="switch" aria-checked="false" tabindex="0"></div>
             </div>
-            <small>v0.2</small>
+            <small>v0.3</small>
           </div>
         </div>
       </div>
       <!-- ===== /Overlay del Menú ===== -->
+
+      <!-- ===== Dock móvil ===== -->
+      <div class="mobileDock" id="dock">
+        <div class="dockInner">
+          <div class="dockTop">
+            <div class="dockProgress"><div class="barDock" id="barDock"></div></div>
+          </div>
+          <div class="dockBtns">
+            <button class="btn blue" id="btnDockPista">💡 Pista</button>
+            <button class="btn" id="btnDockBarajar">🔀 Barajar</button>
+            <button class="btn primary" id="btnDockSiguiente">Siguiente →</button>
+          </div>
+        </div>
+      </div>
+      <!-- ===== /Dock móvil ===== -->
 
       <!-- ===== Intro inicial ===== -->
       <div class="introWrap" id="intro" aria-hidden="false">
@@ -328,20 +375,25 @@
       const savedTheme = localStorage.getItem('theme');
       if(savedTheme === 'light') { document.body.classList.add('light'); $('#swTheme').classList.add('on'); $('#swTheme').setAttribute('aria-checked', 'true'); }
 
-      // Botonera
+      // Botonera (desktop)
       $('#btnBarajar').addEventListener('click', barajar);
       $('#btnReiniciar').addEventListener('click', ()=> cargar(idx, {animateIn:true}));
       $('#btnSiguiente').addEventListener('click', siguiente);
       $('#btnPista').addEventListener('click', pista);
       $('#btnVoz').addEventListener('click', speakActual);
 
+      // Dock (móvil): conecta a mismas acciones
+      $('#btnDockBarajar').addEventListener('click', barajar);
+      $('#btnDockSiguiente').addEventListener('click', siguiente);
+      $('#btnDockPista').addEventListener('click', pista);
+
       // Menú listeners
       $('#btnMenu').addEventListener('click', () => toggleMenu(true));
       $('#btnCloseMenu').addEventListener('click', () => toggleMenu(false));
       $('#menuBackdrop').addEventListener('click', () => toggleMenu(false));
       window.addEventListener('keydown', (e)=>{ if(e.key==='Escape') toggleMenu(false); });
-      // Acciones del menú (con stopImmediate para evitar clicks fantasma)
-      $$('#menuList .mi').forEach(item=> item.addEventListener('pointerup', (ev)=>{ ev.preventDefault(); ev.stopImmediatePropagation(); handleMenuAction(item.dataset.act); }, {passive:false}));
+      // Acciones del menú (sin clics fantasma)
+      $$('#menuList .mi').forEach(item => item.addEventListener('pointerup', (ev)=>{ ev.preventDefault(); ev.stopImmediatePropagation(); handleMenuAction(item.dataset.act); }, {passive:false}));
       // Switch de tema
       $('#swTheme').addEventListener('click', toggleTheme);
       $('#swTheme').addEventListener('keydown', (e)=>{ if(e.key==='Enter'||e.key===' ') { e.preventDefault(); toggleTheme(); }});
@@ -472,13 +524,14 @@
       original.style.visibility = 'hidden';
       drag = { original, ghost, offsetX: rect.width/2, offsetY: rect.height/2 };
 
-      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointermove', onMove, {passive:false});
       window.addEventListener('pointerup', onUp, {once:true});
       window.addEventListener('pointercancel', onUp, {once:true});
     }
 
     function onMove(e){
       if(!drag) return;
+      e.preventDefault();
       const {ghost, offsetX, offsetY} = drag;
       ghost.style.left = (e.clientX - offsetX) + 'px';
       ghost.style.top  = (e.clientY - offsetY) + 'px';
@@ -555,7 +608,9 @@
       const p = PUZZLES[idx];
       const totalSlots = p.tokens.filter(t=>t.pos!=='PUNCT').length;
       const ratio = totalSlots? (aciertos/totalSlots) : 1;
-      $('#bar').style.width = Math.round(ratio*100) + '%';
+      const pct = Math.round(ratio*100) + '%';
+      const bar = $('#bar'); if(bar) bar.style.width = pct;
+      const barDock = $('#barDock'); if(barDock) barDock.style.width = pct;
     }
 
     function barajar(){
@@ -581,9 +636,11 @@
     }
 
     function penalizar(){
-      const bar = $('#bar');
-      const w = parseFloat(bar.style.width) || 0;
-      bar.style.width = Math.max(0, w - 6) + '%';
+      const p = $('#barDock') || $('#bar');
+      const w = parseFloat((p?.style.width || '0').replace('%','')) || 0;
+      const nw = Math.max(0, w - 6);
+      if($('#bar')) $('#bar').style.width = nw + '%';
+      if($('#barDock')) $('#barDock').style.width = nw + '%';
     }
 
     function slotDe(valor){ return $$('#slots .slot').find(s=> s.dataset.expected === valor); }
@@ -605,7 +662,9 @@
 
     function celebrar(){
       const c = $('#celebrate'); c.innerHTML = '';
-      for(let i=0;i<46;i++){
+      const isMobile = window.matchMedia('(max-width:680px)').matches;
+      const n = isMobile ? 28 : 46;
+      for(let i=0;i<n;i++){
         const d = document.createElement('div'); d.className = 'conf run';
         d.style.left = (8 + Math.random()*84) + '%';
         d.style.top = (Math.random()*12) + '%';
