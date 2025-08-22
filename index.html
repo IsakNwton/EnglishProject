@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Puzzle de Inglés — MVP</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg-1: #0b1220;           /* fondo base */
+      --bg-2: #0f1729;           /* contenedor */
+      --glass: rgba(255,255,255,.06);
+      --card: rgba(255,255,255,.08);
+      --stroke: rgba(255,255,255,.18);
+      --text: rgba(255,255,255,.92);
+      --muted: rgba(255,255,255,.64);
+      --accent: #22c55e;         /* verde menta */
+      --accent-2:#60a5fa;        /* azul suave */
+      --danger: #ef4444;
+      --radius-xl: 18px;
+      --radius-2xl: 26px;
+      --shadow-soft: 0 10px 30px rgba(0,0,0,.35);
+    }
+    /* Tema claro opcional */
+    body.light{
+      --bg-1:#f5f7fb; --bg-2:#e9edf6; --glass: rgba(255,255,255,.65); --card: rgba(255,255,255,.82);
+      --stroke: rgba(0,0,0,.08); --text: rgba(5,12,21,.92); --muted: rgba(5,12,21,.64);
+      --shadow-soft: 0 10px 30px rgba(0,0,0,.08);
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+
+    /* ---------- FONDO ---------- */
+    body{
+      margin:0; font-family:"Nunito", system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: linear-gradient(180deg, var(--bg-1), var(--bg-2));
+      color: var(--text);
+      -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+      overflow-x:hidden;
+      animation: fadeIn .8s ease both;
+    }
+    body::before{ /* blobs suaves */
+      content:""; position:fixed; inset:-20%; z-index:-1; pointer-events:none;
+      background:
+        radial-gradient(800px 600px at 30% 30%, rgba(34,197,94,.22), transparent 60%),
+        radial-gradient(800px 600px at 70% 70%, rgba(96,165,250,.22), transparent 60%);
+      filter: blur(40px) saturate(1.1);
+      animation: drift 18s ease-in-out infinite alternate;
+    }
+    @keyframes fadeIn{from{opacity:0; transform:translateY(6px)} to{opacity:1; transform:translateY(0)}}
+    @keyframes drift{0%{transform:translate3d(-14px,-10px,0)}100%{transform:translate3d(14px,10px,0)}}
+
+    .wrap{min-height:100dvh; display:grid; place-items:center; padding:24px}
+
+    .frame{
+      width:min(100%, 980px);
+      background: var(--glass);
+      backdrop-filter: blur(14px) saturate(130%);
+      border: 1px solid var(--stroke);
+      border-radius: var(--radius-2xl);
+      box-shadow: var(--shadow-soft);
+      position:relative; overflow:hidden;
+    }
+
+    .header{
+      display:flex; align-items:center; justify-content:space-between;
+      padding: 18px 20px; gap:12px;
+      border-bottom:1px solid var(--stroke);
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,0));
+    }
+    .brand{display:flex; align-items:center; gap:12px}
+    .logo{
+      width:36px; height:36px; border-radius:14px; position:relative; overflow:hidden;
+      background: radial-gradient(90px 60px at 30% 30%, rgba(34,197,94,.45), transparent 60%),
+                  radial-gradient(90px 60px at 70% 70%, rgba(96,165,250,.45), transparent 60%),
+                  rgba(255,255,255,.06);
+      border:1px solid var(--stroke);
+      box-shadow: 0 2px 20px rgba(34,197,94,.18), 0 2px 20px rgba(96,165,250,.18) ;
+    }
+
+    h1{ margin:0; font-size: clamp(18px, 2.6vw, 22px); font-weight:800; letter-spacing:.2px; filter: drop-shadow(0 1px 0 rgba(0,0,0,.15)); }
+    .meta{font-size:12px; color:var(--muted)}
+
+    .controls{display:flex; flex-wrap:wrap; gap:8px; align-items:center}
+    .btn{
+      appearance:none; border:none; cursor:pointer; user-select:none;
+      padding:10px 14px; border-radius: 999px; font-weight:700; letter-spacing:.2px;
+      background: linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,255,255,.06));
+      border:1px solid var(--stroke); color:var(--text);
+      transition: transform .15s ease, box-shadow .2s ease, background .2s ease;
+      position:relative; overflow:hidden;
+    }
+    .btn:hover{ transform: translateY(-1px); box-shadow: 0 8px 22px rgba(0,0,0,.28), 0 0 40px rgba(96,165,250,.18) }
+    .btn:active{ transform: translateY(0) scale(.98) }
+    .btn.primary{ background: linear-gradient(180deg, rgba(34,197,94,.18), rgba(34,197,94,.14)); border-color: rgba(34,197,94,.35); }
+    .btn.blue{ background: linear-gradient(180deg, rgba(96,165,250,.20), rgba(96,165,250,.12)); border-color: rgba(96,165,250,.35); }
+    .btn.ghost{ background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.04)); }
+    .btn.icon{ width:40px; height:40px; display:grid; place-items:center; padding:0; border-radius:14px }
+
+    .content{ padding: 18px; display:grid; gap:18px }
+
+    .top{ display:grid; gap:14px; grid-template-columns: 1fr; align-items:start; }
+    .panel{ background: var(--card); border:1px solid var(--stroke); border-radius: var(--radius-xl); padding: 16px; position:relative; overflow:hidden; }
+
+    .hint{font-size:13px; color:var(--muted)}
+
+    .slots{ display:flex; flex-wrap:wrap; gap:10px; min-height:54px }
+    .slot{ display:inline-flex; align-items:center; justify-content:center; min-width:46px; min-height:46px; padding:10px 12px; border-radius: 16px; border:1px dashed rgba(255,255,255,.28); color:var(--muted); font-weight:700; background: rgba(255,255,255,.03); transition: border-color .2s, box-shadow .2s, transform .12s; }
+    .slot.active{ border-color: rgba(96,165,250,.8); box-shadow: 0 0 0 4px rgba(96,165,250,.12); }
+    .slot.locked{ border-style:solid; border-color: rgba(34,197,94,.55); color: var(--text); background: linear-gradient(180deg, rgba(34,197,94,.18), rgba(34,197,94,.08)); box-shadow: 0 8px 30px rgba(34,197,94,.16)}
+    .slot.punct{ opacity:.9; border-style:solid; border-color: rgba(255,255,255,.28)}
+    .slot.error{ border-color: rgba(239,68,68,.85); box-shadow: 0 0 0 5px rgba(239,68,68,.14); animation: shake .28s linear }
+    .slot.over{ border-color: rgba(96,165,250,.9); box-shadow: 0 0 0 6px rgba(96,165,250,.15) }
+    .slot.hint{ animation: hintPulse 1s ease-in-out 3 }
+    @keyframes hintPulse{ 0%{box-shadow:0 0 0 0 rgba(96,165,250,.0)} 50%{box-shadow:0 0 0 10px rgba(96,165,250,.12)} 100%{box-shadow:0 0 0 0 rgba(96,165,250,0)} }
+
+    @keyframes shake{ 10%{transform:translateX(-2px)} 30%{transform:translateX(2px)} 50%{transform:translateX(-2px)} 70%{transform:translateX(2px)} 100%{transform:translateX(0)} }
+
+    .tokens{ display:flex; flex-wrap:wrap; gap:10px }
+    .token{ display:inline-flex; align-items:center; justify-content:center; padding:10px 14px; border-radius: 16px; background: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.08)); border:1px solid var(--stroke); color:var(--text); font-weight:800; letter-spacing:.2px; cursor:grab; transition: transform .14s ease, box-shadow .18s ease, filter .2s ease; box-shadow: 0 6px 20px rgba(0,0,0,.22); position:relative; user-select:none; touch-action: none; }
+    .token:active{ cursor:grabbing }
+    .token:hover{ transform: translateY(-1px) scale(1.02) rotateZ(-.2deg); box-shadow: 0 10px 28px rgba(0,0,0,.28), 0 0 40px rgba(96,165,250,.18) }
+    .token.floatY{ animation: floatY var(--dur,6s) ease-in-out infinite }
+    @keyframes floatY{ 0%{ transform: translateY(0) } 50%{ transform: translateY(-6px) } 100%{ transform: translateY(0) } }
+    .token.dragging{ position: fixed; z-index: 1000; pointer-events: auto; box-shadow: 0 18px 40px rgba(0,0,0,.4); transform: scale(1.06); }
+    .token.nudge{ animation: nudge .6s cubic-bezier(.2,.7,0,1) 2 }
+    @keyframes nudge{ 0%{ transform: translateY(0) } 50%{ transform: translateY(-6px) } 100%{ transform: translateY(0) } }
+
+    .status{ display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap }
+    .score{ font-weight:800; font-size:14px; color:var(--muted) }
+
+    .footer{ display:flex; align-items:center; justify-content:space-between; padding: 14px 18px; border-top:1px solid var(--stroke) }
+    .progress{ height:10px; width:100%; background: rgba(255,255,255,.06); border-radius:999px; overflow:hidden; border:1px solid var(--stroke) }
+    .bar{ height:100%; width:0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width .5s cubic-bezier(.2,.7,0,1); box-shadow: 0 0 30px rgba(34,197,94,.25) inset }
+
+    /* Entradas/Salidas suaves */
+    .group.enter{ animation: enter .45s cubic-bezier(.18,.9,.18,1) both }
+    .group.leave{ animation: leave .35s cubic-bezier(.2,.7,0,1) both }
+    @keyframes enter{ from{opacity:0; filter:blur(6px); transform: translateY(10px) scale(.985)} to{opacity:1; filter:blur(0); transform: translateY(0) scale(1)} }
+    @keyframes leave{ from{opacity:1} to{opacity:0; transform: translateY(-8px) scale(.985)} }
+
+    /* Confetti */
+    .celebrate{ position:absolute; inset:0; pointer-events:none; overflow:hidden }
+    .conf{ position:absolute; width:6px; height:10px; background: white; top:0; left:50%; opacity:0; transform: translateX(-50%); border-radius:3px }
+    .conf.run{ animation: drop .9s ease forwards }
+    @keyframes drop{ from{opacity:1; transform:translate(calc(-50% + var(--dx,0)), -20px) rotate(0)} to{opacity:0; transform:translate(calc(-50% + var(--dx,0)), 300px) rotate(260deg)} }
+
+    .tip{ font-size:12px; color:var(--muted) }
+
+    /* ===== Menú animado ===== */
+    .menuWrap{ position:absolute; inset:0; pointer-events:none; z-index:20 }
+    .menuBackdrop{ position:absolute; inset:0; background: rgba(0,0,0,.45); opacity:0; transition: opacity .28s ease; }
+    .menuPanel{
+      position:absolute; top:12px; right:12px; width:min(360px, 92vw);
+      background: var(--glass); backdrop-filter: blur(18px) saturate(130%);
+      border:1px solid var(--stroke); border-radius: 22px; overflow:hidden; box-shadow: var(--shadow-soft);
+      transform: translateY(-8px) scale(.985); opacity:0; transition: transform .28s cubic-bezier(.2,.7,0,1), opacity .28s ease;
+      pointer-events:none; /* <- desactivado por defecto */
+    }
+    .menuWrap.open{ pointer-events:auto }
+    .menuWrap.open .menuBackdrop{ opacity:1 }
+    .menuWrap.open .menuPanel{ opacity:1; transform: translateY(0) scale(1); pointer-events:auto }
+
+    .menuHeader{ display:flex; align-items:center; justify-content:space-between; padding:14px 14px; border-bottom:1px solid var(--stroke) }
+    .menuTitle{ font-weight:800 }
+    .menuList{ padding:10px }
+    .mi{ display:flex; align-items:center; gap:12px; padding:12px; border-radius:16px; border:1px solid var(--stroke); background: linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,255,255,.06)); cursor:pointer; transition: transform .12s ease, box-shadow .2s ease, background .2s ease; }
+    .mi + .mi{ margin-top:10px }
+    .mi:hover{ transform: translateY(-1px); box-shadow: 0 10px 30px rgba(0,0,0,.22) }
+    .mi .ico{ width:28px; height:28px; border-radius:10px; display:grid; place-items:center; background: rgba(255,255,255,.08); border:1px solid var(--stroke) }
+    .mi .txt{ font-weight:700 }
+    .menuFooter{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px 14px; border-top:1px solid var(--stroke); color:var(--muted) }
+
+    .switch{ display:inline-flex; align-items:center; gap:10px; font-weight:700 }
+    .sw{
+      width:46px; height:28px; background: rgba(255,255,255,.18); border:1px solid var(--stroke); border-radius:999px; position:relative; cursor:pointer; transition: background .2s ease;
+    }
+    .sw::after{ content:""; position:absolute; top:2px; left:2px; width:24px; height:24px; border-radius:999px; background:white; box-shadow:0 2px 8px rgba(0,0,0,.2); transition: transform .22s cubic-bezier(.2,.7,0,1) }
+    .sw.on{ background: rgba(34,197,94,.35); }
+    .sw.on::after{ transform: translateX(18px) }
+
+    /* ===== Intro inicial ===== */
+    .introWrap{ position:absolute; inset:0; z-index:30; display:grid; place-items:center; background: rgba(0,0,0,.35); backdrop-filter: blur(6px); }
+    .introCard{ width:min(560px, 92vw); background: var(--glass); border:1px solid var(--stroke); border-radius:28px; padding:22px; box-shadow: var(--shadow-soft); animation: enter .45s cubic-bezier(.18,.9,.18,1) both }
+    .introTitle{ font-size: clamp(22px, 4.6vw, 32px); font-weight:900; margin:4px 0 6px }
+    .introSub{ color:var(--muted); margin:0 0 16px }
+    .introGrid{ display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-top:10px }
+    .pill{ display:flex; align-items:center; gap:10px; padding:12px; border-radius:16px; border:1px solid var(--stroke); background: linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,255,255,.06)); cursor:pointer; font-weight:800; }
+
+    /* Reduced motion */
+    @media (prefers-reduced-motion: reduce){ *{ animation: none !important; transition: none !important } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="frame" id="app">
+      <div class="header">
+        <div class="brand">
+          <div class="logo" aria-hidden="true"></div>
+          <div>
+            <h1>Puzzle de Inglés</h1>
+            <div class="meta" id="meta">Nivel A1 · Lección 1</div>
+          </div>
+        </div>
+        <div class="controls">
+          <button class="btn icon ghost" id="btnMenu" aria-haspopup="dialog" aria-expanded="false" title="Menú">☰</button>
+          <button class="btn ghost" id="btnVoz" title="Escuchar">🔊 Oír</button>
+          <button class="btn blue" id="btnPista" title="Pista (no revela)">💡 Pista</button>
+          <button class="btn" id="btnBarajar" title="Barajar">🔀 Barajar</button>
+          <button class="btn" id="btnReiniciar" title="Reiniciar">↺ Reiniciar</button>
+          <button class="btn primary" id="btnSiguiente" title="Siguiente">Siguiente →</button>
+        </div>
+      </div>
+
+      <div class="content">
+        <section class="top">
+          <div class="panel">
+            <div class="hint">Arrastra y suelta cada <strong>pieza</strong> en el hueco correcto para armar la oración. (La solución no se muestra)</div>
+            <div class="slots group enter" id="slots" aria-live="polite"></div>
+          </div>
+
+          <div class="panel">
+            <div class="status">
+              <div class="score" id="estado">Aciertos: 0 · Intentos: 0</div>
+              <div class="tip" id="tip"></div>
+            </div>
+            <div class="tokens group enter" id="tokens"></div>
+          </div>
+        </section>
+
+        <aside class="panel">
+          <h3 style="margin:0 0 8px 0; font-size:16px">Tema</h3>
+          <p id="objetivo" style="margin:0 0 10px 0; color:var(--muted)"></p>
+          <ul style="margin:0; padding-left:18px; color:var(--muted); line-height:1.4">
+            <li>Las piezas <strong>encajan</strong> solo si el hueco corresponde.</li>
+            <li><strong>💡 Pista</strong> ahora <em>solo</em> destaca el siguiente hueco y pieza correctos; no coloca.</li>
+            <li>Presiona <strong>🔊 Oír</strong> si quieres escuchar la frase (opcional).</li>
+          </ul>
+        </aside>
+      </div>
+
+      <div class="footer">
+        <div class="progress" aria-hidden="true"><div class="bar" id="bar"></div></div>
+      </div>
+
+      <div class="celebrate" id="celebrate" aria-hidden="true"></div>
+
+      <!-- ===== Overlay del Menú ===== -->
+      <div class="menuWrap" id="menuWrap" aria-hidden="true">
+        <div class="menuBackdrop" id="menuBackdrop"></div>
+        <div class="menuPanel" id="menuPanel" role="dialog" aria-modal="true" aria-labelledby="menuTitle">
+          <div class="menuHeader">
+            <div class="menuTitle" id="menuTitle">Menú</div>
+            <button class="btn icon ghost" id="btnCloseMenu" title="Cerrar">✕</button>
+          </div>
+
+          <div class="menuList" id="menuList">
+            <div class="mi" data-act="home"><div class="ico">🏠</div><div class="txt">Inicio</div></div>
+            <div class="mi" data-act="lecciones"><div class="ico">📚</div><div class="txt">Lecciones (A1 → A2)</div></div>
+            <div class="mi" data-act="modo-libre"><div class="ico">🧩</div><div class="txt">Modo libre</div></div>
+            <div class="mi" data-act="sonidos"><div class="ico">🔔</div><div class="txt">Sonidos (próximamente)</div></div>
+          </div>
+
+          <div class="menuFooter">
+            <div class="switch">
+              <span>Tema claro</span>
+              <div class="sw" id="swTheme" role="switch" aria-checked="false" tabindex="0"></div>
+            </div>
+            <small>v0.2</small>
+          </div>
+        </div>
+      </div>
+      <!-- ===== /Overlay del Menú ===== -->
+
+      <!-- ===== Intro inicial ===== -->
+      <div class="introWrap" id="intro" aria-hidden="false">
+        <div class="introCard">
+          <div style="display:flex; align-items:center; gap:12px">
+            <div class="logo" aria-hidden="true"></div>
+            <div>
+              <div class="introTitle">Puzzle de Inglés</div>
+              <div class="introSub">Arrastra palabras. Encaja ideas. Aprende jugando.</div>
+            </div>
+          </div>
+          <div style="display:flex; gap:10px; margin-top:6px; flex-wrap:wrap">
+            <button class="btn primary" id="btnStart">Comenzar</button>
+            <button class="btn" id="btnIntroMenu">☰ Menú</button>
+          </div>
+          <div class="introGrid" style="margin-top:14px">
+            <div class="pill" id="btnIntroA1">A1 Rápido</div>
+            <div class="pill" id="btnIntroLibre">Modo Libre (pronto)</div>
+          </div>
+        </div>
+      </div>
+      <!-- ===== /Intro inicial ===== -->
+
+    </div>
+  </div>
+
+  <script>
+    // ----------- Datos de ejemplo (A1) ----------- //
+    const PUZZLES = [
+      { id: 'a1-001', nivel:'A1', leccion: 'Artículos + to be', target: 'The cat is on the table.', tokens: [ {t:'The', pos:'DET'}, {t:'cat', pos:'N'}, {t:'is', pos:'V'}, {t:'on', pos:'PREP'}, {t:'the', pos:'DET'}, {t:'table', pos:'N'}, {t:'.', pos:'PUNCT'} ], tips: 'Artículos + preposición "on".' },
+      { id: 'a1-002', nivel:'A1', leccion:'Pronombres + to be', target: 'I am from Mexico.', tokens: [ {t:'I',pos:'PRON'}, {t:'am',pos:'V'}, {t:'from',pos:'PREP'}, {t:'Mexico',pos:'N'}, {t:'.',pos:'PUNCT'} ], tips: 'I → am.' },
+      { id:'a1-003', nivel:'A1', leccion:'There is/are', target: 'There is a book on the desk.', tokens: [ {t:'There',pos:'PRON'}, {t:'is',pos:'V'}, {t:'a',pos:'DET'}, {t:'book',pos:'N'}, {t:'on',pos:'PREP'}, {t:'the',pos:'DET'}, {t:'desk',pos:'N'}, {t:'.', pos:'PUNCT'} ], tips:'There is + singular.' },
+      { id:'a1-004', nivel:'A1', leccion:'Presente simple', target:'She likes apples.', tokens:[ {t:'She',pos:'PRON'}, {t:'likes',pos:'V'}, {t:'apples',pos:'N'}, {t:'.',pos:'PUNCT'} ], tips:'3ª persona: -s.' },
+      { id:'a1-005', nivel:'A1', leccion:'Can / can\'t', target:'We can play today.', tokens:[{t:'We',pos:'PRON'},{t:'can',pos:'V'},{t:'play',pos:'V'},{t:'today',pos:'ADV'},{t:'.',pos:'PUNCT'}], tips:'can + verbo base.' },
+      { id:'a1-006', nivel:'A1', leccion:'Adjetivos + orden', target:'It is a big house.', tokens:[{t:'It',pos:'PRON'},{t:'is',pos:'V'},{t:'a',pos:'DET'},{t:'big',pos:'ADJ'},{t:'house',pos:'N'},{t:'.',pos:'PUNCT'}], tips:'Adj. antes del sust.' },
+      { id:'a1-007', nivel:'A1', leccion:'Preguntas WH', target:'Where is the bus stop?', tokens:[{t:'Where',pos:'WH'},{t:'is',pos:'V'},{t:'the',pos:'DET'},{t:'bus',pos:'N'},{t:'stop',pos:'N'},{t:'?',pos:'PUNCT'}], tips:'WH + verbo + sujeto.' },
+      { id:'a1-008', nivel:'A1', leccion:'Frecuencia', target:'He always wakes up early.', tokens:[{t:'He',pos:'PRON'},{t:'always',pos:'ADV'},{t:'wakes',pos:'V'},{t:'up',pos:'PRT'},{t:'early',pos:'ADV'},{t:'.',pos:'PUNCT'}], tips:'Adverbio de frecuencia.' }
+    ];
+
+    // ----------- Utilidades ----------- //
+    const $ = sel => document.querySelector(sel);
+    const $$ = sel => Array.from(document.querySelectorAll(sel));
+    const shuffle = arr => arr.map(v=>[Math.random(),v]).sort((a,b)=>a[0]-b[0]).map(v=>v[1]);
+
+    // ----------- Estado ----------- //
+    let idx = 0;               // puzzle actual
+    let intentos = 0;          // intentos totales
+    let aciertos = 0;          // piezas colocadas correctamente (del puzzle actual)
+
+    function init(){
+      // Menú: restaurar tema
+      const savedTheme = localStorage.getItem('theme');
+      if(savedTheme === 'light') { document.body.classList.add('light'); $('#swTheme').classList.add('on'); $('#swTheme').setAttribute('aria-checked', 'true'); }
+
+      // Botonera
+      $('#btnBarajar').addEventListener('click', barajar);
+      $('#btnReiniciar').addEventListener('click', ()=> cargar(idx, {animateIn:true}));
+      $('#btnSiguiente').addEventListener('click', siguiente);
+      $('#btnPista').addEventListener('click', pista);
+      $('#btnVoz').addEventListener('click', speakActual);
+
+      // Menú listeners
+      $('#btnMenu').addEventListener('click', () => toggleMenu(true));
+      $('#btnCloseMenu').addEventListener('click', () => toggleMenu(false));
+      $('#menuBackdrop').addEventListener('click', () => toggleMenu(false));
+      window.addEventListener('keydown', (e)=>{ if(e.key==='Escape') toggleMenu(false); });
+      // Acciones del menú (con stopImmediate para evitar clicks fantasma)
+      $$('#menuList .mi').forEach(item=> item.addEventListener('pointerup', (ev)=>{ ev.preventDefault(); ev.stopImmediatePropagation(); handleMenuAction(item.dataset.act); }, {passive:false}));
+      // Switch de tema
+      $('#swTheme').addEventListener('click', toggleTheme);
+      $('#swTheme').addEventListener('keydown', (e)=>{ if(e.key==='Enter'||e.key===' ') { e.preventDefault(); toggleTheme(); }});
+
+      // Intro
+      $('#btnStart').addEventListener('click', closeIntro);
+      $('#btnIntroMenu').addEventListener('click', ()=>{ closeIntro(); toggleMenu(true); });
+      $('#btnIntroA1').addEventListener('click', ()=>{ closeIntro(); idx = 0; cargar(idx, {animateIn:true}); });
+
+      cargar(idx, {animateIn:true});
+      // Objetivo sin respuesta
+      updateObjetivo();
+    }
+
+    function closeIntro(){
+      const intro = $('#intro');
+      intro.setAttribute('aria-hidden', 'true');
+      intro.style.display = 'none';
+    }
+
+    function toggleTheme(){
+      const sw = $('#swTheme');
+      sw.classList.toggle('on');
+      const on = sw.classList.contains('on');
+      document.body.classList.toggle('light', on);
+      sw.setAttribute('aria-checked', on?'true':'false');
+      localStorage.setItem('theme', on ? 'light':'dark');
+    }
+
+    function toggleMenu(open){
+      const wrap = $('#menuWrap');
+      wrap.classList.toggle('open', open);
+      wrap.setAttribute('aria-hidden', open? 'false':'true');
+      $('#btnMenu').setAttribute('aria-expanded', String(open));
+      if(open){
+        const items = $$('#menuList .mi');
+        items.forEach((el,i)=>{
+          el.style.opacity = 0; el.style.transform = 'translateY(8px)';
+          setTimeout(()=>{ el.style.transition = 'opacity .28s ease, transform .28s cubic-bezier(.2,.7,0,1)'; el.style.opacity = 1; el.style.transform = 'translateY(0)'; }, 60 + i*40);
+        });
+      }
+    }
+
+    function handleMenuAction(act){
+      switch(act){
+        case 'home': window.scrollTo({top:0, behavior:'smooth'}); break;
+        case 'lecciones': alert('Selector de lecciones: próximamente A1→A2 con filtros por skill.'); break;
+        case 'modo-libre': alert('Modo libre: arrastra libremente y valida al final. Próximamente.'); break;
+        case 'sonidos': alert('Efectos de sonido se activarán en la siguiente versión.'); break;
+      }
+      toggleMenu(false);
+    }
+
+    function cargar(i, {animateIn}={}){
+      const p = PUZZLES[i];
+      intentos = 0; aciertos = 0;
+
+      // Encabezado/objetivo
+      $('#meta').textContent = `Nivel ${p.nivel} · ${p.leccion}`;
+      $('#estado').textContent = `Aciertos: ${aciertos} · Intentos: ${intentos}`;
+      $('#tip').textContent = p.tips || '';
+      updateObjetivo();
+      actualizarBarra();
+
+      // Slots
+      const contSlots = $('#slots');
+      contSlots.classList.remove('leave');
+      contSlots.innerHTML = '';
+      p.tokens.forEach(tok => {
+        const slot = document.createElement('div');
+        slot.className = 'slot';
+        slot.dataset.expected = tok.t;
+        if(tok.pos === 'PUNCT'){
+          slot.textContent = tok.t; slot.classList.add('locked','punct');
+        } else {
+          slot.textContent = '—';
+          slot.addEventListener('mouseenter', ()=> slot.classList.add('active'));
+          slot.addEventListener('mouseleave', ()=> slot.classList.remove('active'));
+        }
+        contSlots.appendChild(slot);
+      });
+
+      // Tokens (solo no-puntuación)
+      const pool = $('#tokens');
+      pool.classList.remove('leave');
+      pool.innerHTML = '';
+      const utilizables = p.tokens.filter(t=>t.pos!=='PUNCT');
+      const mezcla = shuffle(utilizables);
+      mezcla.forEach((tok, i)=>{
+        const btn = document.createElement('div');
+        btn.className = 'token floatY';
+        btn.style.setProperty('--dur', (5 + Math.random()*3).toFixed(2)+'s');
+        btn.textContent = tok.t; btn.dataset.value = tok.t;
+        enableDrag(btn);
+        // intro anim
+        btn.style.opacity = 0; btn.style.transform = 'translateY(8px) scale(.98)';
+        setTimeout(()=>{ btn.style.transition = 'opacity .35s ease, transform .35s ease'; btn.style.opacity = 1; btn.style.transform = 'translateY(0) scale(1)'; }, 80 + i*28);
+        pool.appendChild(btn);
+      });
+
+      if(animateIn){
+        contSlots.classList.add('enter'); pool.classList.add('enter');
+        const clear = (el)=> el.addEventListener('animationend', ()=> el.classList.remove('enter'), {once:true});
+        clear(contSlots); clear(pool);
+      }
+    }
+
+    function updateObjetivo(){
+      const p = PUZZLES[idx];
+      // Sin revelar la solución: solo tema y pista textual
+      $('#objetivo').textContent = `Nivel ${p.nivel} · ${p.leccion} — Pista: ${p.tips || 'Ordena correctamente.'}`;
+    }
+
+    // ------- Drag & Drop (Pointer Events, mobile friendly) ------- //
+    function enableDrag(el){ el.addEventListener('pointerdown', (e)=> startDrag(e, el)); }
+
+    let drag = null; // {original, ghost, offsetX, offsetY}
+
+    function startDrag(e, original){
+      e.preventDefault();
+      const rect = original.getBoundingClientRect();
+      const ghost = original.cloneNode(true);
+      ghost.classList.add('dragging');
+      ghost.style.width = rect.width + 'px';
+      ghost.style.left = (e.clientX - rect.width/2) + 'px';
+      ghost.style.top = (e.clientY - rect.height/2) + 'px';
+      document.body.appendChild(ghost);
+      original.style.visibility = 'hidden';
+      drag = { original, ghost, offsetX: rect.width/2, offsetY: rect.height/2 };
+
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp, {once:true});
+      window.addEventListener('pointercancel', onUp, {once:true});
+    }
+
+    function onMove(e){
+      if(!drag) return;
+      const {ghost, offsetX, offsetY} = drag;
+      ghost.style.left = (e.clientX - offsetX) + 'px';
+      ghost.style.top  = (e.clientY - offsetY) + 'px';
+      highlightSlot(e.clientX, e.clientY, drag.original.dataset.value);
+    }
+
+    function onUp(e){
+      window.removeEventListener('pointermove', onMove);
+      const {original, ghost} = drag || {};
+      if(!original){ drag=null; return; }
+      const drop = slotUnderPoint(e.clientX, e.clientY, original.dataset.value);
+      // limpiar highlight
+      $$('#slots .slot.over').forEach(s=> s.classList.remove('over'));
+
+      if(drop){
+        intentos++;
+        ghost.remove();
+        original.style.visibility = '';
+        colocar(drop, original);
+        actualizarEstado();
+      } else {
+        intentos++;
+        original.style.visibility = '';
+        ghost.remove();
+        original.classList.add('error'); setTimeout(()=> original.classList.remove('error'), 240);
+        actualizarEstado();
+      }
+      drag = null;
+    }
+
+    function highlightSlot(x,y,value){
+      $$('#slots .slot.over').forEach(s=> s.classList.remove('over'));
+      const s = slotUnderPoint(x,y,value);
+      if(s) s.classList.add('over');
+    }
+
+    function slotUnderPoint(x,y,value){
+      const ghost = drag?.ghost; if(ghost){ ghost.style.pointerEvents = 'none'; }
+      let el = document.elementFromPoint(x,y);
+      if(ghost){ ghost.style.pointerEvents = 'auto'; }
+      if(!el) return null;
+      while(el && !el.classList?.contains('slot')){ el = el.parentElement; }
+      if(!el) return null;
+      if(el.classList.contains('locked')) return null;
+      if(el.dataset.expected !== value) return null;
+      return el;
+    }
+
+    // ----------- Lógica de juego ----------- //
+    function colocar(slot, btn){
+      slot.textContent = btn.dataset.value;
+      slot.classList.add('locked'); slot.classList.remove('active','over','hint');
+      btn.remove();
+      aciertos++;
+      slot.animate([
+        { transform:'scale(1)', boxShadow:'0 0 0 0 rgba(34,197,94,0)' },
+        { transform:'scale(1.06)', boxShadow:'0 0 0 12px rgba(34,197,94,.14)' },
+        { transform:'scale(1)', boxShadow:'0 0 0 0 rgba(34,197,94,0)' }
+      ], { duration:420, easing:'cubic-bezier(.2,.7,0,1)' });
+      if(resuelto()) celebrar();
+    }
+
+    function resuelto(){
+      const restantes = $$('#slots .slot').filter(s=>!s.classList.contains('punct'));
+      return restantes.every(s=> s.classList.contains('locked'));
+    }
+
+    function actualizarEstado(){
+      $('#estado').textContent = `Aciertos: ${aciertos} · Intentos: ${intentos}`;
+      actualizarBarra();
+    }
+
+    function actualizarBarra(){
+      const p = PUZZLES[idx];
+      const totalSlots = p.tokens.filter(t=>t.pos!=='PUNCT').length;
+      const ratio = totalSlots? (aciertos/totalSlots) : 1;
+      $('#bar').style.width = Math.round(ratio*100) + '%';
+    }
+
+    function barajar(){
+      const pool = $('#tokens');
+      const tokens = Array.from(pool.children);
+      const mezcla = shuffle(tokens);
+      mezcla.forEach(el => pool.appendChild(el));
+      mezcla.forEach((el,i)=>{
+        el.style.transform = 'translateY(8px)'; el.style.opacity = .7;
+        setTimeout(()=>{ el.style.transition = 'transform .18s cubic-bezier(.2,.7,0,1), opacity .18s ease'; el.style.transform = 'translateY(0)'; el.style.opacity = 1; }, 60 + i*18);
+      });
+    }
+
+    function pista(){
+      const p = PUZZLES[idx];
+      const pendiente = p.tokens.find(tok=> tok.pos!=='PUNCT' && !slotDe(tok.t)?.classList.contains('locked'));
+      if(!pendiente) return;
+      const btn = $$('#tokens .token').find(b=> b.dataset.value === pendiente.t);
+      const slot = slotDe(pendiente.t);
+      if(slot){ slot.classList.add('hint'); setTimeout(()=> slot.classList.remove('hint'), 1600); }
+      if(btn){ btn.classList.add('nudge'); setTimeout(()=> btn.classList.remove('nudge'), 1200); }
+      penalizar();
+    }
+
+    function penalizar(){
+      const bar = $('#bar');
+      const w = parseFloat(bar.style.width) || 0;
+      bar.style.width = Math.max(0, w - 6) + '%';
+    }
+
+    function slotDe(valor){ return $$('#slots .slot').find(s=> s.dataset.expected === valor); }
+
+    function siguiente(){
+      const contSlots = $('#slots'); const pool = $('#tokens');
+      contSlots.classList.add('leave'); pool.classList.add('leave');
+      contSlots.addEventListener('animationend', ()=>{ idx = (idx + 1) % PUZZLES.length; cargar(idx, {animateIn:true}); }, {once:true});
+    }
+
+    function speakActual(){
+      const p = PUZZLES[idx];
+      if(!('speechSynthesis' in window)) return alert('Tu navegador no soporta síntesis de voz.');
+      const utter = new SpeechSynthesisUtterance(p.target);
+      utter.lang = 'en-US'; utter.rate = 0.98; utter.pitch = 1.02;
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(utter);
+    }
+
+    function celebrar(){
+      const c = $('#celebrate'); c.innerHTML = '';
+      for(let i=0;i<46;i++){
+        const d = document.createElement('div'); d.className = 'conf run';
+        d.style.left = (8 + Math.random()*84) + '%';
+        d.style.top = (Math.random()*12) + '%';
+        d.style.background = `hsl(${Math.random()*360}, 85%, 70%)`;
+        d.style.setProperty('--dx', (Math.random()*160 - 80) + 'px');
+        d.style.animationDelay = (Math.random()*0.25)+'s'; c.appendChild(d);
+      }
+    }
+
+    // Iniciar
+    init();
+  </script>
+</body>
+</html>
